@@ -638,6 +638,71 @@
                             </button>
                         </div>
                     </div>
+
+                    <!-- Sinkronisasi Google Sheets (Apps Script) -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+                                    <i class="fa-solid fa-table"></i>
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <h3 class="font-bold text-slate-900 text-base">Sinkronisasi Google Sheets (Apps Script)</h3>
+                                        <span id="sheetSyncStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600">
+                                            Belum Terhubung
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-500">Kirim otomatis catatan transaksi & master barang ke Google Spreadsheet secara real-time.</p>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openAppsScriptGuideModal()" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition shrink-0">
+                                <i class="fa-solid fa-code"></i> Lihat & Salin Kode Apps Script
+                            </button>
+                        </div>
+
+                        <form id="sheetSyncForm" onsubmit="handleSaveSheetSyncSettings(event)" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">URL Web App Google Apps Script</label>
+                                <div class="flex flex-col sm:flex-row gap-2">
+                                    <input type="url" id="settingSheetWebhookUrl" placeholder="https://script.google.com/macros/s/AKfycb.../exec"
+                                        class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none">
+                                    <button type="submit" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-semibold shadow-sm transition shrink-0 flex items-center justify-center gap-2">
+                                        <i class="fa-solid fa-floppy-disk"></i> Simpan URL
+                                    </button>
+                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Pastikan deployment Web App di Apps Script diatur dengan akses <strong>"Siapa saja (Anyone)"</strong>.</p>
+                            </div>
+
+                            <!-- Toggle Auto-Sync -->
+                            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <p class="text-sm font-semibold text-slate-800">Kirim Otomatis Setiap Transaksi (Auto-Sync)</p>
+                                    <p class="text-xs text-slate-500">Otomatis mengirim data ke sheet <strong>Transaksi</strong> dan memperbarui sheet <strong>Master_Barang</strong> saat mencatat arus barang.</p>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                                    <input type="checkbox" id="settingSheetAutoSync" onchange="toggleSheetAutoSync(this.checked)" class="sr-only peer">
+                                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-500 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+                                </label>
+                            </div>
+                        </form>
+
+                        <!-- Status & Action Buttons -->
+                        <div class="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-slate-100">
+                            <div class="text-xs text-slate-500 flex items-center gap-2">
+                                <i class="fa-regular fa-clock text-slate-400"></i>
+                                <span>Sinkronisasi terakhir: <strong id="sheetLastSyncText" class="text-slate-700">Belum pernah</strong></span>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" id="btnTestSheetSync" onclick="testSheetConnection()" class="px-4 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-paper-plane text-blue-600"></i> Tes Koneksi / Kirim Baris Uji
+                                </button>
+                                <button type="button" id="btnFullSheetSync" onclick="syncAllDataToSheet()" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-arrows-rotate"></i> Sinkronkan Semua Data Sekarang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 </section>
 
             </div>
@@ -901,6 +966,95 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 7: PANDUAN & KODE GOOGLE APPS SCRIPT ==================== -->
+    <div id="appsScriptGuideModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                        <i class="fa-solid fa-code"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Kode Webhook Google Apps Script</h3>
+                        <p class="text-xs text-slate-500">Salin dan tempelkan ke menu Ekstensi &gt; Apps Script di Google Sheets</p>
+                    </div>
+                </div>
+                <button onclick="closeAppsScriptGuideModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-xs text-slate-600">
+                <ol class="list-decimal list-inside space-y-1.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 leading-relaxed">
+                    <li>Buka <strong>Google Sheets</strong> baru, lalu klik menu <strong>Ekstensi (Extensions) &gt; Apps Script</strong>.</li>
+                    <li>Hapus kode bawaan di <code>Kode.gs</code>, lalu tempelkan kode di bawah ini dan klik <strong>Simpan</strong>.</li>
+                    <li>Klik <strong>Terapkan (Deploy) &gt; Deployment baru &gt; Aplikasi web (Web app)</strong>.</li>
+                    <li>Ubah <em>Yang memiliki akses</em> menjadi <strong>Siapa saja (Anyone)</strong>, lalu klik <strong>Terapkan</strong> dan salin URL Web App-nya.</li>
+                </ol>
+
+                <div class="relative">
+                    <div class="flex items-center justify-between bg-slate-800 text-slate-200 px-3.5 py-2 rounded-t-xl border-b border-slate-700">
+                        <span class="font-mono text-[11px] text-emerald-400">Kode.gs (Google Apps Script)</span>
+                        <button type="button" onclick="copyAppsScriptCode()" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-[11px] font-semibold flex items-center gap-1.5 transition">
+                            <i class="fa-regular fa-copy"></i> Salin Kode
+                        </button>
+                    </div>
+                    <textarea id="appsScriptCodeBlock" readonly rows="14" class="w-full p-3.5 bg-slate-900 text-emerald-300 font-mono text-[11px] leading-relaxed rounded-b-xl outline-none resize-none">function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var payload = JSON.parse(e.postData.contents);
+  var action = payload.action || 'APPEND_ROW';
+
+  if (action === 'SYNC_ALL') {
+    if (payload.masterRows) {
+      var mSheet = ss.getSheetByName('Master_Barang') || ss.insertSheet('Master_Barang');
+      mSheet.clearContents();
+      mSheet.appendRow(['Kode Barcode', 'Nama Barang', 'Kategori', 'Harga Satuan (Rp)', 'Stok Saat Ini', 'Batas Min Stok', 'Total Nilai Aset (Rp)', 'Update Terakhir']);
+      if (payload.masterRows.length > 0) {
+        mSheet.getRange(2, 1, payload.masterRows.length, payload.masterRows[0].length).setValues(payload.masterRows);
+      }
+    }
+    if (payload.txRows) {
+      var tSheet = ss.getSheetByName('Transaksi') || ss.insertSheet('Transaksi');
+      tSheet.clearContents();
+      tSheet.appendRow(['Waktu', 'Tipe', 'Kode Barcode', 'Nama Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'PIC / Divisi', 'Catatan']);
+      if (payload.txRows.length > 0) {
+        tSheet.getRange(2, 1, payload.txRows.length, payload.txRows[0].length).setValues(payload.txRows);
+      }
+    }
+    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', mode: 'SYNC_ALL' })).setMimeType(ContentService.MimeType.JSON);
+  }
+
+  var sheetName = payload.sheet || 'Transaksi';
+  var sheet = ss.getSheetByName(sheetName) || ss.insertSheet(sheetName);
+  if (sheet.getLastRow() === 0 && payload.headers) {
+    sheet.appendRow(payload.headers);
+  }
+  if (payload.row) {
+    sheet.appendRow(payload.row);
+  }
+
+  if (payload.masterRows) {
+    var masterSheet = ss.getSheetByName('Master_Barang') || ss.insertSheet('Master_Barang');
+    masterSheet.clearContents();
+    masterSheet.appendRow(['Kode Barcode', 'Nama Barang', 'Kategori', 'Harga Satuan (Rp)', 'Stok Saat Ini', 'Batas Min Stok', 'Total Nilai Aset (Rp)', 'Update Terakhir']);
+    if (payload.masterRows.length > 0) {
+      masterSheet.getRange(2, 1, payload.masterRows.length, payload.masterRows[0].length).setValues(payload.masterRows);
+    }
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ status: 'ok' })).setMimeType(ContentService.MimeType.JSON);
+}</textarea>
+                </div>
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-100 shrink-0 flex justify-end">
+                <button type="button" onclick="closeAppsScriptGuideModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-semibold transition">
+                    Tutup
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         // --- 1. STATE & INITIAL SAMPLE DATA ---
@@ -913,7 +1067,10 @@
         const defaultSettings = {
             warehouseName: 'GudangKu',
             warehouseSubtitle: 'Sistem Inventaris Kantor',
-            defaultMinStock: 5
+            defaultMinStock: 5,
+            sheetWebhookUrl: '',
+            sheetAutoSync: false,
+            sheetLastSync: ''
         };
 
         const sampleItems = [
@@ -1307,6 +1464,11 @@
             calculateTxTotal();
 
             showToast(`Transaksi barang ${type === 'IN' ? 'masuk' : 'keluar'} berhasil disimpan!`);
+
+            // Auto-sync ke Google Sheets jika aktif
+            if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                sendTransactionToSheet(newTx);
+            }
         }
 
         // --- 7. MASTER DATA BARANG ---
@@ -1446,6 +1608,11 @@
             saveData();
             refreshAllUI();
             closeItemModal();
+
+            // Auto-sync master barang ke Google Sheets jika aktif
+            if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                sendMasterUpdateToSheet();
+            }
         }
 
         function deleteItem(itemId) {
@@ -1799,6 +1966,30 @@
             if (subInput) subInput.value = appSettings.warehouseSubtitle || '';
             if (minStockInput) minStockInput.value = appSettings.defaultMinStock ?? 5;
 
+            const webhookInput = document.getElementById('settingSheetWebhookUrl');
+            const autoSyncCheckbox = document.getElementById('settingSheetAutoSync');
+            const statusBadge = document.getElementById('sheetSyncStatusBadge');
+            const lastSyncText = document.getElementById('sheetLastSyncText');
+
+            if (webhookInput) webhookInput.value = appSettings.sheetWebhookUrl || '';
+            if (autoSyncCheckbox) autoSyncCheckbox.checked = Boolean(appSettings.sheetAutoSync);
+
+            if (statusBadge) {
+                if (appSettings.sheetWebhookUrl) {
+                    statusBadge.textContent = appSettings.sheetAutoSync ? 'Terhubung • Auto-Sync Aktif' : 'Terhubung • Manual';
+                    statusBadge.className = appSettings.sheetAutoSync
+                        ? 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700'
+                        : 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-blue-700';
+                } else {
+                    statusBadge.textContent = 'Belum Terhubung';
+                    statusBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600';
+                }
+            }
+
+            if (lastSyncText) {
+                lastSyncText.textContent = appSettings.sheetLastSync ? formatDateID(appSettings.sheetLastSync) : 'Belum pernah';
+            }
+
             const countEl = document.getElementById('settingsCategoryCount');
             const pillsEl = document.getElementById('settingsCategoryPills');
             if (countEl) countEl.textContent = categories.length;
@@ -1806,6 +1997,236 @@
                 pillsEl.innerHTML = categories.map(cat =>
                     `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">${cat}</span>`
                 ).join('');
+            }
+        }
+
+        function handleSaveGeneralSettings(e) {
+            e.preventDefault();
+            const warehouseName = document.getElementById('settingWarehouseName').value.trim();
+            const warehouseSubtitle = document.getElementById('settingWarehouseSubtitle').value.trim();
+            const defaultMinStock = Math.max(0, Number(document.getElementById('settingDefaultMinStock').value) || 0);
+
+            if (!warehouseName) {
+                showToast('Nama aplikasi/gudang tidak boleh kosong.', 'error');
+                return;
+            }
+
+            appSettings = {
+                ...appSettings,
+                warehouseName,
+                warehouseSubtitle: warehouseSubtitle || 'Sistem Inventaris Kantor',
+                defaultMinStock
+            };
+            saveData();
+            refreshAllUI();
+            showToast('Pengaturan gudang berhasil disimpan!');
+        }
+
+        // --- SINKRONISASI GOOGLE SHEETS (APPS SCRIPT WEBHOOK) ---
+        function handleSaveSheetSyncSettings(e) {
+            e.preventDefault();
+            const url = document.getElementById('settingSheetWebhookUrl').value.trim();
+            const autoSync = document.getElementById('settingSheetAutoSync').checked;
+
+            if (url && !url.startsWith('https://script.google.com/')) {
+                showToast('URL harus berawalan https://script.google.com/...', 'warning');
+                return;
+            }
+
+            appSettings.sheetWebhookUrl = url;
+            appSettings.sheetAutoSync = url ? autoSync : false;
+            saveData();
+            renderSettingsPage();
+            showToast(url ? 'URL Google Apps Script berhasil disimpan!' : 'URL Google Apps Script dihapus.');
+        }
+
+        function toggleSheetAutoSync(checked) {
+            const url = document.getElementById('settingSheetWebhookUrl').value.trim();
+            if (checked && !url) {
+                document.getElementById('settingSheetAutoSync').checked = false;
+                showToast('Masukkan dan simpan URL Apps Script terlebih dahulu.', 'warning');
+                return;
+            }
+            appSettings.sheetWebhookUrl = url;
+            appSettings.sheetAutoSync = checked;
+            saveData();
+            renderSettingsPage();
+            showToast(checked ? 'Auto-Sync ke Google Sheets diaktifkan.' : 'Auto-Sync dinonaktifkan.', 'info');
+        }
+
+        function buildMasterSheetRows() {
+            const nowStr = formatDateID(new Date().toISOString());
+            return items.map(i => [
+                String(i.barcode),
+                i.name,
+                i.category,
+                Number(i.price),
+                Number(i.stock),
+                Number(i.minStock),
+                Number(i.price) * Number(i.stock),
+                nowStr
+            ]);
+        }
+
+        function buildTxSheetRow(tx) {
+            return [
+                formatDateID(tx.date),
+                tx.type === 'IN' ? 'MASUK' : 'KELUAR',
+                String(tx.barcode),
+                tx.itemName,
+                Number(tx.qty),
+                Number(tx.price),
+                Number(tx.total),
+                tx.pic,
+                tx.note || '-'
+            ];
+        }
+
+        async function postPayloadToAppsScript(payload, silent = false) {
+            const url = (appSettings.sheetWebhookUrl || '').trim();
+            if (!url) {
+                if (!silent) showToast('URL Google Apps Script belum diisi di menu Pengaturan.', 'warning');
+                return false;
+            }
+
+            try {
+                await fetch(url, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: {
+                        'Content-Type': 'text/plain;charset=utf-8'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                appSettings.sheetLastSync = new Date().toISOString();
+                saveData();
+                renderSettingsPage();
+                return true;
+            } catch (err) {
+                console.error('Sheet sync error:', err);
+                return false;
+            }
+        }
+
+        async function sendTransactionToSheet(tx) {
+            const payload = {
+                action: 'APPEND_TX',
+                sheet: 'Transaksi',
+                headers: ['Waktu', 'Tipe', 'Kode Barcode', 'Nama Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'PIC / Divisi', 'Catatan'],
+                row: buildTxSheetRow(tx),
+                masterRows: buildMasterSheetRows()
+            };
+            const ok = await postPayloadToAppsScript(payload, true);
+            if (ok) {
+                showToast('Terkirim otomatis ke Google Sheets!', 'info');
+            } else {
+                showToast('Gagal kirim ke Google Sheets (tersimpan lokal).', 'warning');
+            }
+        }
+
+        async function sendMasterUpdateToSheet() {
+            const payload = {
+                action: 'UPDATE_MASTER',
+                masterRows: buildMasterSheetRows()
+            };
+            const ok = await postPayloadToAppsScript(payload, true);
+            if (ok) {
+                showToast('Master barang tersinkron ke Google Sheets!', 'info');
+            }
+        }
+
+        async function testSheetConnection() {
+            const urlInput = document.getElementById('settingSheetWebhookUrl').value.trim();
+            if (!urlInput) {
+                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'warning');
+                return;
+            }
+            appSettings.sheetWebhookUrl = urlInput;
+            saveData();
+
+            const btn = document.getElementById('btnTestSheetSync');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Mengirim Uji...';
+
+            const payload = {
+                action: 'TEST_ROW',
+                sheet: 'Transaksi',
+                headers: ['Waktu', 'Tipe', 'Kode Barcode', 'Nama Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'PIC / Divisi', 'Catatan'],
+                row: [
+                    formatDateID(new Date().toISOString()),
+                    'TES_KONEKSI',
+                    'TEST-000',
+                    'Uji Koneksi GudangKu',
+                    0,
+                    0,
+                    0,
+                    appSettings.warehouseName || 'Admin',
+                    'Verifikasi koneksi webhook Apps Script berhasil'
+                ]
+            };
+
+            const ok = await postPayloadToAppsScript(payload, false);
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+
+            if (ok) {
+                showToast('Baris uji terkirim! Cek tab "Transaksi" di Google Sheets Anda.');
+            } else {
+                showToast('Gagal menghubungi URL Apps Script. Periksa koneksi internet & URL Anda.', 'error');
+            }
+        }
+
+        async function syncAllDataToSheet() {
+            const urlInput = document.getElementById('settingSheetWebhookUrl').value.trim();
+            if (!urlInput) {
+                showToast('Masukkan URL Google Apps Script terlebih dahulu.', 'warning');
+                return;
+            }
+            appSettings.sheetWebhookUrl = urlInput;
+            saveData();
+
+            const btn = document.getElementById('btnFullSheetSync');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menyinkronkan...';
+
+            const orderedTx = [...transactions].reverse();
+            const payload = {
+                action: 'SYNC_ALL',
+                masterRows: buildMasterSheetRows(),
+                txRows: orderedTx.map(buildTxSheetRow)
+            };
+
+            const ok = await postPayloadToAppsScript(payload, false);
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+
+            if (ok) {
+                showToast(`Berhasil menyinkronkan ${items.length} barang & ${transactions.length} transaksi ke Google Sheets!`);
+            } else {
+                showToast('Sinkronisasi penuh gagal. Periksa koneksi internet atau izin Apps Script.', 'error');
+            }
+        }
+
+        function openAppsScriptGuideModal() {
+            document.getElementById('appsScriptGuideModal').classList.remove('hidden');
+        }
+
+        function closeAppsScriptGuideModal() {
+            document.getElementById('appsScriptGuideModal').classList.add('hidden');
+        }
+
+        function copyAppsScriptCode() {
+            const textarea = document.getElementById('appsScriptCodeBlock');
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast('Kode Google Apps Script berhasil disalin ke clipboard!');
+            } catch (err) {
+                showToast('Gagal menyalin otomatis, silakan blok dan salin manual.', 'warning');
             }
         }
 
