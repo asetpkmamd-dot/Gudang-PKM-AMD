@@ -1185,13 +1185,25 @@ function doPost(e) {
             </div>
             <form id="editTransactionForm" onsubmit="handleEditTransactionSubmit(event)" class="p-6 space-y-4">
                 <input type="hidden" id="editTxId">
+                <input type="hidden" id="editTxType" value="IN">
 
-                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
-                    <div class="min-w-0">
-                        <span id="editTxBarcodeBadge" class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">-</span>
-                        <h4 id="editTxItemName" class="font-bold text-slate-900 text-sm mt-1 truncate">-</h4>
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                    <span id="editTxBarcodeBadge" class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">-</span>
+                    <h4 id="editTxItemName" class="font-bold text-slate-900 text-sm mt-1 truncate">-</h4>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Jenis Transaksi</label>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button type="button" id="btnEditTypeIn" onclick="setEditTransactionType('IN')" class="py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-arrow-down-to-line"></i>
+                            <span>Barang Masuk (+)</span>
+                        </button>
+                        <button type="button" id="btnEditTypeOut" onclick="setEditTransactionType('OUT')" class="py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                            <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                            <span>Barang Keluar (-)</span>
+                        </button>
                     </div>
-                    <span id="editTxTypeBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold shrink-0">-</span>
                 </div>
 
                 <div>
@@ -1225,9 +1237,14 @@ function doPost(e) {
                         class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
                 </div>
 
-                <div class="pt-3 flex justify-end gap-2 border-t border-slate-100">
-                    <button type="button" onclick="closeEditTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Batal</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Simpan Perubahan</button>
+                <div class="pt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                    <button type="button" onclick="deleteTransactionFromModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-trash-can"></i> Hapus Transaksi
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeEditTransactionModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Batal</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">Simpan Perubahan</button>
+                    </div>
                 </div>
             </form>
         </div>
@@ -2369,14 +2386,34 @@ function doPost(e) {
                             <p class="text-xs font-semibold text-slate-800">${escapeHTML(tx.pic || '-')}</p>
                             <p class="text-xs text-slate-500">${escapeHTML(tx.note || '-')}</p>
                         </td>
-                        <td class="py-3.5 px-4 text-center">
-                            <button type="button" onclick="openEditTransactionModal('${escapeJsArg(tx.id)}')" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Transaksi">
-                                <i class="fa-solid fa-pen-to-square"></i>
-                            </button>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="openEditTransactionModal('${escapeJsArg(tx.id)}')" class="p-2 text-slate-500 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Edit Transaksi">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button type="button" onclick="deleteTransaction('${escapeJsArg(tx.id)}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus / Batalkan Transaksi">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        function setEditTransactionType(type) {
+            document.getElementById('editTxType').value = type;
+            const btnIn = document.getElementById('btnEditTypeIn');
+            const btnOut = document.getElementById('btnEditTypeOut');
+            if (!btnIn || !btnOut) return;
+
+            if (type === 'IN') {
+                btnIn.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+                btnOut.className = 'py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+            } else {
+                btnOut.className = 'py-2.5 px-3 rounded-xl border-2 border-amber-600 bg-amber-50 text-amber-700 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+                btnIn.className = 'py-2.5 px-3 rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition';
+            }
         }
 
         function openEditTransactionModal(txId) {
@@ -2385,16 +2422,11 @@ function doPost(e) {
                 showToast('Data transaksi tidak ditemukan.', 'error');
                 return;
             }
-            const isIn = tx.type === 'IN';
             document.getElementById('editTxId').value = tx.id;
             document.getElementById('editTxBarcodeBadge').textContent = tx.barcode || '-';
             document.getElementById('editTxItemName').textContent = tx.itemName || '-';
 
-            const typeBadge = document.getElementById('editTxTypeBadge');
-            typeBadge.textContent = isIn ? 'Barang Masuk (+)' : 'Barang Keluar (-)';
-            typeBadge.className = isIn
-                ? 'px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 shrink-0'
-                : 'px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 shrink-0';
+            setEditTransactionType(tx.type === 'OUT' ? 'OUT' : 'IN');
 
             document.getElementById('editTxDate').value = toLocalDateTimeInputValue(tx.date);
             document.getElementById('editTxQty').value = Number(tx.qty) || 1;
@@ -2416,6 +2448,7 @@ function doPost(e) {
             if (txIndex === -1) return;
 
             const oldTx = transactions[txIndex];
+            const newType = document.getElementById('editTxType').value === 'OUT' ? 'OUT' : 'IN';
             const rawDateVal = document.getElementById('editTxDate').value;
             const newQty = Math.max(1, Number(document.getElementById('editTxQty').value) || 0);
             const newPrice = Math.max(0, Number(document.getElementById('editTxPrice').value) || 0);
@@ -2431,12 +2464,12 @@ function doPost(e) {
             const itemIndex = items.findIndex(i => i.id === oldTx.itemId || i.barcode === oldTx.barcode);
             if (itemIndex !== -1) {
                 const oldEffect = oldTx.type === 'IN' ? Number(oldTx.qty) : -Number(oldTx.qty);
-                const newEffect = oldTx.type === 'IN' ? newQty : -newQty;
+                const newEffect = newType === 'IN' ? newQty : -newQty;
                 const stockDiff = newEffect - oldEffect;
                 const updatedStock = (Number(items[itemIndex].stock) || 0) + stockDiff;
 
                 if (updatedStock < 0) {
-                    showToast('Perubahan jumlah membuat stok barang menjadi minus!', 'error');
+                    showToast('Perubahan tipe/jumlah membuat stok barang menjadi minus!', 'error');
                     return;
                 }
                 items[itemIndex].stock = updatedStock;
@@ -2444,6 +2477,7 @@ function doPost(e) {
 
             const updatedTx = {
                 ...oldTx,
+                type: newType,
                 date: parsedDate.toISOString(),
                 qty: newQty,
                 price: newPrice,
@@ -2458,8 +2492,9 @@ function doPost(e) {
             if (ledgerIdx !== -1) {
                 stockLedger[ledgerIdx] = {
                     ...stockLedger[ledgerIdx],
+                    moveType: newType,
                     date: updatedTx.date,
-                    deltaQty: updatedTx.type === 'IN' ? newQty : -newQty,
+                    deltaQty: newType === 'IN' ? newQty : -newQty,
                     price: newPrice,
                     mutationValue: newQty * newPrice,
                     pic: newPic,
@@ -2477,6 +2512,51 @@ function doPost(e) {
             if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
                 syncAllDataToSheet();
             }
+        }
+
+        function deleteTransactionFromModal() {
+            const txId = document.getElementById('editTxId').value;
+            if (!txId) return;
+            closeEditTransactionModal();
+            deleteTransaction(txId);
+        }
+
+        function deleteTransaction(txId) {
+            const tx = transactions.find(t => t.id === txId);
+            if (!tx) {
+                showToast('Data transaksi tidak ditemukan.', 'error');
+                return;
+            }
+
+            const typeLabel = tx.type === 'IN' ? 'Barang Masuk' : 'Barang Keluar';
+            openConfirmDialog(
+                'Hapus / Batalkan Transaksi?',
+                `Transaksi ${typeLabel} "${tx.itemName}" (${tx.qty} unit) akan dihapus dan stok barang akan dikembalikan seperti sebelum transaksi. Lanjutkan?`,
+                () => {
+                    const itemIndex = items.findIndex(i => i.id === tx.itemId || i.barcode === tx.barcode);
+                    if (itemIndex !== -1) {
+                        const effect = tx.type === 'IN' ? Number(tx.qty) : -Number(tx.qty);
+                        const revertedStock = (Number(items[itemIndex].stock) || 0) - effect;
+                        if (revertedStock < 0) {
+                            showToast('Transaksi masuk ini tidak dapat dihapus karena stok sudah terpakai (stok akan menjadi minus).', 'error');
+                            return;
+                        }
+                        items[itemIndex].stock = revertedStock;
+                    }
+
+                    transactions = transactions.filter(t => t.id !== txId);
+                    const refCode = String(tx.id).toUpperCase();
+                    stockLedger = stockLedger.filter(l => l.id !== `ldg-${tx.id}` && l.ref !== refCode);
+
+                    saveData();
+                    refreshAllUI();
+                    showToast('Transaksi dihapus dan stok barang berhasil disesuaikan.');
+
+                    if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                        syncAllDataToSheet();
+                    }
+                }
+            );
         }
 
         // ==================== BARCODE SCANNER & LABEL PRINT ====================
@@ -2950,9 +3030,12 @@ function doPost(e) {
         window.printStockCard = printStockCard;
         window.setHistoryFilter = setHistoryFilter;
         window.renderHistoryTable = renderHistoryTable;
+        window.setEditTransactionType = setEditTransactionType;
         window.openEditTransactionModal = openEditTransactionModal;
         window.closeEditTransactionModal = closeEditTransactionModal;
         window.handleEditTransactionSubmit = handleEditTransactionSubmit;
+        window.deleteTransactionFromModal = deleteTransactionFromModal;
+        window.deleteTransaction = deleteTransaction;
         window.openScannerModal = openScannerModal;
         window.closeScannerModal = closeScannerModal;
         window.simulateBarcodeScan = simulateBarcodeScan;
