@@ -796,7 +796,10 @@
                                             <i class="fa-solid fa-paper-plane text-blue-600"></i> Tes Koneksi
                                         </button>
                                         <button type="button" id="btnSyncAllSheet" onclick="syncAllDataToSheet()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-sm font-medium flex items-center gap-2 transition">
-                                            <i class="fa-solid fa-cloud-arrow-up"></i> Sinkronkan Semua Data
+                                            <i class="fa-solid fa-cloud-arrow-up"></i> Kirim Semua ke Sheet
+                                        </button>
+                                        <button type="button" id="btnPullFromSheet" onclick="pullDataFromSheet(false)" class="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                            <i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data dari Sheet
                                         </button>
                                     </div>
                                 </form>
@@ -1060,15 +1063,68 @@
         <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
                 <div>
-                    <h3 class="font-bold text-lg text-slate-900">Kode Google Apps Script (Webhook)</h3>
-                    <p class="text-xs text-slate-500">Tempelkan ke <strong>Ekstensi &gt; Apps Script</strong> pada Google Sheets Anda, lalu deploy sebagai Web App.</p>
+                    <h3 class="font-bold text-lg text-slate-900">Kode Google Apps Script (Sinkronisasi 2 Arah)</h3>
+                    <p class="text-xs text-slate-500">Tempelkan ke <strong>Ekstensi &gt; Apps Script</strong> pada Google Sheets Anda, lalu deploy ulang sebagai Web App.</p>
                 </div>
                 <button type="button" onclick="closeAppsScriptGuideModal()" class="text-slate-400 hover:text-slate-600 p-1">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
             <div class="p-6 space-y-4">
-                <pre id="appsScriptCodeBlock" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs overflow-x-auto leading-relaxed max-h-72">function doPost(e) {
+                <pre id="appsScriptCodeBlock" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs overflow-x-auto leading-relaxed max-h-72">function doGet(e) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var readSheet = function(name) {
+      var sh = ss.getSheetByName(name);
+      if (!sh || sh.getLastRow() &lt; 2) return [];
+      var values = sh.getDataRange().getValues();
+      return values.slice(1);
+    };
+
+    var masterRows = readSheet("Master_Barang");
+    var txRows = readSheet("Transaksi");
+
+    var items = masterRows.map(function(r) {
+      return {
+        id: String(r[0] || ("itm-" + Math.random())),
+        barcode: String(r[1] || ""),
+        name: String(r[2] || ""),
+        category: String(r[3] || "Lainnya"),
+        price: Number(r[4]) || 0,
+        stock: Number(r[5]) || 0,
+        minStock: Number(r[6]) || 5
+      };
+    }).filter(function(x) { return x.barcode !== ""; });
+
+    var transactions = txRows.map(function(r) {
+      return {
+        id: String(r[0] || ("tx-" + Math.random())),
+        date: r[1] instanceof Date ? r[1].toISOString() : String(r[1] || new Date().toISOString()),
+        type: String(r[2] || "IN"),
+        barcode: String(r[3] || ""),
+        itemName: String(r[4] || ""),
+        qty: Number(r[5]) || 0,
+        price: Number(r[6]) || 0,
+        total: Number(r[7]) || 0,
+        pic: String(r[8] || "-"),
+        note: String(r[9] || "-")
+      };
+    }).filter(function(x) { return x.barcode !== ""; });
+
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "ok",
+      items: items,
+      transactions: transactions
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "error",
+      message: err.message
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
   try {
     if (!e || !e.postData || !e.postData.contents) {
       return ContentService.createTextOutput(JSON.stringify({ status: "error", message: "Gunakan POST dengan JSON body" }))
@@ -1081,17 +1137,17 @@
 
     if (payload.mode === "REPLACE_ALL" && Array.isArray(payload.rows)) {
       sheet.clearContents();
-      if (payload.headers && payload.headers.length > 0) {
+      if (payload.headers && payload.headers.length &gt; 0) {
         sheet.appendRow(payload.headers);
       }
-      if (payload.rows.length > 0) {
+      if (payload.rows.length &gt; 0) {
         sheet.getRange(2, 1, payload.rows.length, payload.rows[0].length).setValues(payload.rows);
       }
     } else {
-      if (sheet.getLastRow() === 0 && Array.isArray(payload.headers) && payload.headers.length > 0) {
+      if (sheet.getLastRow() === 0 && Array.isArray(payload.headers) && payload.headers.length &gt; 0) {
         sheet.appendRow(payload.headers);
       }
-      if (Array.isArray(payload.row) && payload.row.length > 0) {
+      if (Array.isArray(payload.row) && payload.row.length &gt; 0) {
         sheet.appendRow(payload.row);
       }
     }
@@ -1212,6 +1268,9 @@
             loadData();
             resetTxDateToNow();
             refreshAllUI();
+            if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                pullDataFromSheet(true);
+            }
         });
 
         function toLocalDateTimeInputValue(dateInput = new Date()) {
@@ -1682,6 +1741,7 @@
                     headers: ['ID', 'Tanggal', 'Tipe', 'Barcode', 'Nama Barang', 'Qty', 'Harga Satuan', 'Total Nilai', 'PIC / Divisi', 'Catatan'],
                     row: [newTx.id, newTx.date, newTx.type, newTx.barcode, newTx.itemName, newTx.qty, newTx.price, newTx.total, newTx.pic, newTx.note]
                 }, true);
+                syncMasterOnlyToSheet(true);
             }
 
             document.getElementById('txQty').value = 1;
@@ -2321,54 +2381,83 @@
             saveData();
             refreshAllUI();
             closeItemModal();
+            if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                syncMasterOnlyToSheet(true);
+            }
         }
 
-        function deleteItem(id) {
-            const item = items.find(i => i.id === id);
+        function deleteItem(itemId) {
+            const item = items.find(i => i.id === itemId);
             if (!item) return;
             openConfirmDialog(
-                'Hapus Barang?',
-                `Apakah Anda yakin ingin menghapus "${item.name}" (${item.barcode}) dari master data?`,
+                'Hapus Barang',
+                `Apakah Anda yakin ingin menghapus "${item.name}" (${item.barcode}) dari Master Data?`,
                 () => {
-                    items = items.filter(i => i.id !== id);
-                    if (selectedStockCardItemId === id) {
-                        selectedStockCardItemId = items.length > 0 ? items[0].id : '';
-                    }
+                    items = items.filter(i => i.id !== itemId);
                     saveData();
                     refreshAllUI();
-                    showToast('Barang berhasil dihapus.');
+                    if (appSettings.sheetAutoSync && appSettings.sheetWebhookUrl) {
+                        syncMasterOnlyToSheet(true);
+                    }
+                    showToast(`Barang "${item.name}" telah dihapus.`);
                 }
             );
         }
 
-        // --- 8. HISTORY & CSV EXPORT ---
+        function openBarcodePrintModal(itemId) {
+            const item = items.find(i => i.id === itemId);
+            if (!item) return;
+            document.getElementById('printItemName').textContent = item.name;
+            document.getElementById('printItemPrice').textContent = formatRupiah(item.price);
+            try {
+                if (typeof JsBarcode !== 'undefined') {
+                    JsBarcode('#barcodeSvg', item.barcode, {
+                        format: 'CODE128',
+                        width: 2,
+                        height: 60,
+                        displayValue: true,
+                        fontSize: 14,
+                        margin: 6
+                    });
+                }
+            } catch (err) {
+                console.error('Barcode render error:', err);
+            }
+            document.getElementById('barcodePrintModal').classList.remove('hidden');
+        }
+
+        // --- 8. HISTORY TABLE & CSV EXPORTS ---
         function setHistoryFilter(filter) {
             currentHistoryFilter = filter;
-            ['All', 'In', 'Out'].forEach(k => {
-                const btn = document.getElementById(`histFilter${k}`);
-                btn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+            const map = { ALL: 'histFilterAll', IN: 'histFilterIn', OUT: 'histFilterOut' };
+            Object.entries(map).forEach(([key, btnId]) => {
+                const btn = document.getElementById(btnId);
+                if (!btn) return;
+                btn.className = key === filter
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
             });
-            const activeMap = { ALL: 'histFilterAll', IN: 'histFilterIn', OUT: 'histFilterOut' };
-            document.getElementById(activeMap[filter]).className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition';
             renderHistoryTable();
         }
 
         function renderHistoryTable() {
             const tbody = document.getElementById('historyTableBody');
-            const search = (document.getElementById('historySearch')?.value || '').toLowerCase().trim();
+            if (!tbody) return;
 
-            const filtered = transactions.filter(tx => {
+            const search = (document.getElementById('historySearch')?.value || '').toLowerCase().trim();
+            const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const filtered = sorted.filter(tx => {
                 const matchType = currentHistoryFilter === 'ALL' || tx.type === currentHistoryFilter;
                 const matchSearch = !search ||
-                    tx.itemName.toLowerCase().includes(search) ||
-                    tx.barcode.toLowerCase().includes(search) ||
-                    tx.pic.toLowerCase().includes(search) ||
-                    (tx.note && tx.note.toLowerCase().includes(search));
+                    (tx.itemName || '').toLowerCase().includes(search) ||
+                    (tx.barcode || '').toLowerCase().includes(search) ||
+                    (tx.pic || '').toLowerCase().includes(search) ||
+                    (tx.note || '').toLowerCase().includes(search);
                 return matchType && matchSearch;
-            }).sort((a, b) => new Date(b.date) - new Date(a.date));
+            });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Belum ada riwayat transaksi yang cocok.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-slate-400">Belum ada riwayat transaksi yang sesuai.</td></tr>`;
                 return;
             }
 
@@ -2378,106 +2467,214 @@
                     <tr class="hover:bg-slate-50/80 transition">
                         <td class="py-3.5 px-4 text-xs text-slate-500 whitespace-nowrap">${formatDateID(tx.date)}</td>
                         <td class="py-3.5 px-4 whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
                                 <i class="fa-solid ${isIn ? 'fa-arrow-down' : 'fa-arrow-up'} text-[10px]"></i>
                                 ${isIn ? 'Masuk' : 'Keluar'}
                             </span>
                         </td>
                         <td class="py-3.5 px-4">
                             <p class="font-semibold text-slate-900">${escapeHTML(tx.itemName)}</p>
-                            <p class="text-xs font-mono text-slate-400">${escapeHTML(tx.barcode)}</p>
+                            <p class="text-[11px] font-mono text-slate-400">${escapeHTML(tx.barcode)}</p>
                         </td>
-                        <td class="py-3.5 px-4 text-center font-bold ${isIn ? 'text-emerald-600' : 'text-amber-600'}">${isIn ? '+' : '-'}${tx.qty}</td>
+                        <td class="py-3.5 px-4 text-center font-bold ${isIn ? 'text-emerald-600' : 'text-amber-600'}">
+                            ${isIn ? '+' : '-'}${tx.qty}
+                        </td>
                         <td class="py-3.5 px-4 text-right text-slate-600">${formatRupiah(tx.price)}</td>
-                        <td class="py-3.5 px-4 text-right font-bold text-slate-900">${formatRupiah(tx.total)}</td>
+                        <td class="py-3.5 px-4 text-right font-semibold text-slate-900">${formatRupiah(tx.total)}</td>
                         <td class="py-3.5 px-4">
-                            <p class="text-xs font-semibold text-slate-700">${escapeHTML(tx.pic)}</p>
-                            <p class="text-xs text-slate-400">${escapeHTML(tx.note || '-')}</p>
+                            <p class="text-xs font-semibold text-slate-800">${escapeHTML(tx.pic || '-')}</p>
+                            <p class="text-xs text-slate-500">${escapeHTML(tx.note || '-')}</p>
                         </td>
                     </tr>
                 `;
             }).join('');
         }
 
+        function downloadCSV(filename, csvContent) {
+            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
         function exportMasterCSV() {
-            const headers = ['Barcode', 'Nama Barang', 'Kategori', 'Harga Satuan (Rp)', 'Stok', 'Min Stok', 'Total Nilai (Rp)'];
+            const headers = ['Kode Barcode', 'Nama Barang', 'Kategori', 'Harga Satuan (Rp)', 'Stok', 'Batas Min Stok', 'Total Valuasi (Rp)'];
             const rows = items.map(i => [
                 `"${i.barcode}"`,
                 `"${i.name.replace(/"/g, '""')}"`,
-                `"${i.category}"`,
+                `"${i.category.replace(/"/g, '""')}"`,
                 i.price,
                 i.stock,
                 i.minStock,
                 Number(i.stock) * Number(i.price)
             ]);
             const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            downloadCSV(`Master_Barang_Gudang_${new Date().toISOString().slice(0, 10)}.csv`, csv);
-            showToast('Master barang berhasil diexport ke CSV!');
+            downloadCSV(`Master_Barang_${new Date().toISOString().slice(0, 10)}.csv`, csv);
+            showToast('Data Master Barang berhasil diekspor ke CSV!');
         }
 
         function exportTransactionsCSV() {
-            const headers = ['ID Transaksi', 'Tanggal', 'Tipe', 'Barcode', 'Nama Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'PIC / Supplier', 'Catatan'];
-            const rows = transactions.map(t => [
-                t.id,
+            const headers = ['Tanggal & Jam', 'Tipe', 'Kode Barcode', 'Nama Barang', 'Qty', 'Harga Satuan (Rp)', 'Total Nilai (Rp)', 'PIC / Divisi', 'Catatan'];
+            const sorted = [...transactions].sort((a, b) => new Date(b.date) - new Date(a.date));
+            const rows = sorted.map(t => [
                 `"${formatDateID(t.date)}"`,
                 t.type === 'IN' ? 'MASUK' : 'KELUAR',
                 `"${t.barcode}"`,
-                `"${t.itemName.replace(/"/g, '""')}"`,
+                `"${(t.itemName || '').replace(/"/g, '""')}"`,
                 t.qty,
                 t.price,
                 t.total,
-                `"${t.pic.replace(/"/g, '""')}"`,
+                `"${(t.pic || '').replace(/"/g, '""')}"`,
                 `"${(t.note || '').replace(/"/g, '""')}"`
             ]);
             const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            downloadCSV(`Riwayat_Transaksi_Gudang_${new Date().toISOString().slice(0, 10)}.csv`, csv);
-            showToast('Laporan transaksi berhasil diexport ke CSV!');
+            downloadCSV(`Riwayat_Transaksi_${new Date().toISOString().slice(0, 10)}.csv`, csv);
+            showToast('Riwayat Transaksi berhasil diekspor ke CSV!');
         }
 
-        function downloadCSV(filename, csvContent) {
-            const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = filename;
-            a.click();
-            URL.revokeObjectURL(url);
+        // --- 9. BARCODE SCANNER MODAL ---
+        function openScannerModal(mode = 'quick') {
+            currentScannerMode = mode;
+            const modal = document.getElementById('scannerModal');
+            const quickResult = document.getElementById('quickScanResult');
+            const manualInput = document.getElementById('manualScanInput');
+            if (quickResult) {
+                quickResult.classList.add('hidden');
+                quickResult.innerHTML = '';
+            }
+            if (manualInput) manualInput.value = '';
+            modal.classList.remove('hidden');
+
+            setTimeout(() => {
+                if (typeof Html5Qrcode === 'undefined') {
+                    document.getElementById('reader').innerHTML = '<div class="p-4 text-center text-slate-300">Pustaka kamera tidak tersedia. Gunakan input manual di bawah.</div>';
+                    return;
+                }
+                try {
+                    html5QrcodeScanner = new Html5Qrcode('reader');
+                    html5QrcodeScanner.start(
+                        { facingMode: 'environment' },
+                        { fps: 10, qrbox: { width: 220, height: 140 } },
+                        (decodedText) => {
+                            processScannedCode(decodedText);
+                        },
+                        () => {}
+                    ).catch(() => {
+                        document.getElementById('reader').innerHTML = '<div class="p-4 text-center text-slate-300">Kamera tidak dapat diakses. Gunakan input manual atau tombol simulasi di bawah.</div>';
+                    });
+                } catch (err) {
+                    document.getElementById('reader').innerHTML = '<div class="p-4 text-center text-slate-300">Kamera tidak aktif. Gunakan input manual di bawah.</div>';
+                }
+            }, 150);
         }
 
-        // --- 9. PENGATURAN, GOOGLE SHEETS & BACKUP/RESET ---
+        function closeScannerModal() {
+            if (html5QrcodeScanner) {
+                try {
+                    html5QrcodeScanner.stop().then(() => html5QrcodeScanner.clear()).catch(() => {});
+                } catch (e) {}
+                html5QrcodeScanner = null;
+            }
+            document.getElementById('scannerModal').classList.add('hidden');
+        }
+
+        function simulateBarcodeScan() {
+            if (items.length === 0) {
+                showToast('Belum ada barang untuk disimulasikan.', 'warning');
+                return;
+            }
+            const randomItem = items[Math.floor(Math.random() * items.length)];
+            processScannedCode(randomItem.barcode);
+        }
+
+        function processScannedCode(rawCode) {
+            const code = String(rawCode || '').trim();
+            if (!code) return;
+
+            if (currentScannerMode === 'itemForm') {
+                document.getElementById('itemBarcode').value = code;
+                closeScannerModal();
+                showToast(`Barcode "${code}" dimasukkan ke formulir barang.`);
+                return;
+            }
+
+            if (currentScannerMode === 'transaction') {
+                closeScannerModal();
+                switchTab('transaksi');
+                lookupBarcodeForTx(code);
+                return;
+            }
+
+            if (currentScannerMode === 'stockCard') {
+                const found = items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+                closeScannerModal();
+                if (found) {
+                    openStockCardForItem(found.id);
+                    showToast(`Menampilkan kartu stok: ${found.name}`);
+                } else {
+                    showToast(`Barcode "${code}" tidak ditemukan.`, 'warning');
+                }
+                return;
+            }
+
+            // Quick Scan Mode
+            const found = items.find(i => i.barcode.toLowerCase() === code.toLowerCase());
+            const resultBox = document.getElementById('quickScanResult');
+            resultBox.classList.remove('hidden');
+
+            if (found) {
+                resultBox.innerHTML = `
+                    <div class="flex items-start justify-between gap-2">
+                        <div>
+                            <span class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border border-slate-200 text-slate-600">${escapeHTML(found.barcode)}</span>
+                            <h4 class="font-bold text-slate-900 text-sm mt-1">${escapeHTML(found.name)}</h4>
+                            <p class="text-xs text-slate-500">Stok: <strong>${found.stock}</strong> &bull; ${formatRupiah(found.price)}</p>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-1">
+                        <button type="button" onclick="closeScannerModal(); switchTab('transaksi'); setTransactionType('IN'); document.getElementById('txItemSelect').value='${found.id}'; onSelectTxItem('${found.id}');" class="py-1.5 px-2 bg-emerald-600 text-white rounded-lg text-xs font-semibold">+ Masuk</button>
+                        <button type="button" onclick="closeScannerModal(); switchTab('transaksi'); setTransactionType('OUT'); document.getElementById('txItemSelect').value='${found.id}'; onSelectTxItem('${found.id}');" class="py-1.5 px-2 bg-amber-600 text-white rounded-lg text-xs font-semibold">- Keluar</button>
+                        <button type="button" onclick="closeScannerModal(); openStockCardForItem('${found.id}');" class="py-1.5 px-2 bg-slate-800 text-white rounded-lg text-xs font-semibold">Kartu Stok</button>
+                    </div>
+                `;
+            } else {
+                resultBox.innerHTML = `
+                    <p class="text-xs text-slate-600">Kode <strong class="font-mono">${escapeHTML(code)}</strong> belum terdaftar di Master Data.</p>
+                    <button type="button" onclick="closeScannerModal(); switchTab('master'); openItemModal(null, '${escapeJsArg(code)}');" class="w-full py-2 px-3 bg-blue-600 text-white rounded-lg text-xs font-semibold">
+                        + Daftarkan Sebagai Barang Baru
+                    </button>
+                `;
+            }
+        }
+
+        // --- 10. SETTINGS, GOOGLE SHEETS SYNC, BACKUP & RESTORE ---
         function renderSettingsPage() {
             const nameInput = document.getElementById('cfgWarehouseName');
-            if (nameInput) nameInput.value = appSettings.warehouseName || 'GudangKu';
+            if (!nameInput) return;
 
-            const subInput = document.getElementById('cfgWarehouseSubtitle');
-            if (subInput) subInput.value = appSettings.warehouseSubtitle || '';
-
-            const minInput = document.getElementById('cfgDefaultMinStock');
-            if (minInput) minInput.value = appSettings.defaultMinStock ?? 5;
-
-            const urlInput = document.getElementById('cfgSheetWebhookUrl');
-            if (urlInput) urlInput.value = appSettings.sheetWebhookUrl || '';
-
-            const autoToggle = document.getElementById('cfgSheetAutoSync');
-            if (autoToggle) autoToggle.checked = Boolean(appSettings.sheetAutoSync);
+            nameInput.value = appSettings.warehouseName || 'GudangKu';
+            document.getElementById('cfgWarehouseSubtitle').value = appSettings.warehouseSubtitle || '';
+            document.getElementById('cfgDefaultMinStock').value = appSettings.defaultMinStock ?? 5;
+            document.getElementById('cfgSheetWebhookUrl').value = appSettings.sheetWebhookUrl || '';
+            document.getElementById('cfgSheetAutoSync').checked = Boolean(appSettings.sheetAutoSync);
 
             const badge = document.getElementById('sheetStatusBadge');
-            if (badge) {
-                if (appSettings.sheetWebhookUrl) {
-                    badge.textContent = appSettings.sheetAutoSync ? 'Auto-Sync Aktif' : 'Terhubung (Manual)';
-                    badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700';
-                } else {
-                    badge.textContent = 'Belum Dikonfigurasi';
-                    badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
-                }
+            if (appSettings.sheetWebhookUrl) {
+                badge.textContent = 'Terhubung ke Apps Script';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700';
+            } else {
+                badge.textContent = 'Belum Dikonfigurasi';
+                badge.className = 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
             }
 
-            const lastSyncEl = document.getElementById('sheetLastSyncText');
-            if (lastSyncEl) {
-                lastSyncEl.textContent = appSettings.sheetLastSync
-                    ? `Terakhir sinkron: ${formatDateID(appSettings.sheetLastSync)}`
-                    : 'Terakhir sinkron: Belum pernah';
-            }
+            document.getElementById('sheetLastSyncText').textContent = appSettings.sheetLastSync
+                ? `Terakhir sinkron: ${formatDateID(appSettings.sheetLastSync)}`
+                : 'Terakhir sinkron: Belum pernah';
 
             document.getElementById('statItemsCount').textContent = items.length;
             document.getElementById('statTxCount').textContent = transactions.length;
@@ -2496,12 +2693,11 @@
 
         function handleSaveSheetSettings(e) {
             e.preventDefault();
-            const rawUrl = document.getElementById('cfgSheetWebhookUrl').value.trim();
-            appSettings.sheetWebhookUrl = rawUrl;
-            appSettings.sheetAutoSync = Boolean(document.getElementById('cfgSheetAutoSync').checked);
+            appSettings.sheetWebhookUrl = document.getElementById('cfgSheetWebhookUrl').value.trim();
+            appSettings.sheetAutoSync = document.getElementById('cfgSheetAutoSync').checked;
             saveData();
             renderSettingsPage();
-            showToast('Pengaturan Google Sheets berhasil disimpan!');
+            showToast('Konfigurasi koneksi Google Sheets berhasil disimpan!');
         }
 
         async function sendPayloadToSheet(payload, silent = false) {
@@ -2523,11 +2719,142 @@
                 if (!silent) showToast('Data berhasil dikirim ke Google Sheets!');
                 return true;
             } catch (err) {
-                if (!silent) showToast('Gagal mengirim ke Google Sheets. Periksa URL Web App.', 'error');
+                if (!silent) showToast('Gagal mengirim data ke Google Sheets.', 'error');
                 return false;
             }
         }
 
+        function openAppsScriptGuideModal() {
+            document.getElementById('appsScriptModal').classList.remove('hidden');
+        }
+
+        function closeAppsScriptGuideModal() {
+            document.getElementById('appsScriptModal').classList.add('hidden');
+        }
+
+        function copyAppsScriptCode() {
+            const codeText = document.getElementById('appsScriptCodeBlock').textContent;
+            const textarea = document.createElement('textarea');
+            textarea.value = codeText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Kode Google Apps Script berhasil disalin ke clipboard!');
+        }
+
+        function backupDataJSON() {
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                app: 'GudangKu',
+                settings: appSettings,
+                categories,
+                items,
+                transactions,
+                stockLedger
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Backup_GudangKu_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('File cadangan JSON berhasil diunduh!');
+        }
+
+        function handleRestoreJSON(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.items)) {
+                        throw new Error('Format file JSON tidak valid');
+                    }
+                    openConfirmDialog(
+                        'Pulihkan Data dari Backup',
+                        `Ditemukan ${parsed.items.length} barang dan ${(parsed.transactions || []).length} transaksi. Timpa data lokal saat ini?`,
+                        () => {
+                            items = parsed.items;
+                            transactions = Array.isArray(parsed.transactions) ? parsed.transactions : [];
+                            categories = Array.isArray(parsed.categories) && parsed.categories.length > 0 ? parsed.categories : [...defaultCategories];
+                            if (parsed.settings) {
+                                appSettings = { ...defaultSettings, ...parsed.settings };
+                            }
+                            stockLedger = Array.isArray(parsed.stockLedger) && parsed.stockLedger.length > 0
+                                ? parsed.stockLedger
+                                : buildDefaultLedgerFromCurrentState();
+                            saveData();
+                            refreshAllUI();
+                            showToast('Data berhasil dipulihkan dari file backup JSON!');
+                        }
+                    );
+                } catch (err) {
+                    showToast('File JSON tidak valid atau rusak.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function openResetConfirmModal() {
+            document.getElementById('resetConfirmKeywordInput').value = '';
+            validateResetKeyword();
+            document.getElementById('resetConfirmModal').classList.remove('hidden');
+        }
+
+        function closeResetConfirmModal() {
+            document.getElementById('resetConfirmModal').classList.add('hidden');
+        }
+
+        function validateResetKeyword() {
+            const val = (document.getElementById('resetConfirmKeywordInput').value || '').trim().toUpperCase();
+            const btn = document.getElementById('btnExecuteReset');
+            if (val === 'RESET') {
+                btn.disabled = false;
+                btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer transition';
+            } else {
+                btn.disabled = true;
+                btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white opacity-40 cursor-not-allowed transition';
+            }
+        }
+
+        function executeResetSampleData() {
+            items = JSON.parse(JSON.stringify(sampleItems));
+            transactions = JSON.parse(JSON.stringify(sampleTransactions));
+            categories = [...defaultCategories];
+            stockLedger = buildDefaultLedgerFromCurrentState();
+            selectedStockCardItemId = items[0]?.id || '';
+            saveData();
+            refreshAllUI();
+            closeResetConfirmModal();
+            showToast('Seluruh data lokal berhasil direset ke data awal.');
+        }
+
+        function openConfirmDialog(title, message, onConfirm) {
+            document.getElementById('confirmDialogTitle').textContent = title;
+            document.getElementById('confirmDialogMessage').textContent = message;
+            pendingConfirmCallback = onConfirm;
+            const acceptBtn = document.getElementById('btnConfirmAccept');
+            acceptBtn.onclick = () => {
+                const cb = pendingConfirmCallback;
+                closeConfirmDialog();
+                if (typeof cb === 'function') cb();
+            };
+            document.getElementById('confirmDialogModal').classList.remove('hidden');
+        }
+
+        function closeConfirmDialog() {
+            pendingConfirmCallback = null;
+            document.getElementById('confirmDialogModal').classList.add('hidden');
+        }
+
+        // --- 11. GOOGLE SHEETS 2-WAY SYNC (PUSH & PULL) ---
         async function testSheetConnection() {
             const currentUrl = document.getElementById('cfgSheetWebhookUrl').value.trim();
             if (currentUrl) {
@@ -2567,313 +2894,91 @@
             }, true);
 
             if (masterOk && txOk) {
-                showToast('Seluruh Master Barang & Riwayat Transaksi berhasil disinkronkan ke Google Sheets!');
+                showToast('Seluruh Master Barang & Riwayat Transaksi berhasil dikirim ke Google Sheets!');
             }
         }
 
-        function openAppsScriptGuideModal() {
-            document.getElementById('appsScriptModal').classList.remove('hidden');
+        async function syncMasterOnlyToSheet(silent = true) {
+            if (!appSettings.sheetWebhookUrl) return false;
+            return sendPayloadToSheet({
+                sheet: 'Master_Barang',
+                mode: 'REPLACE_ALL',
+                headers: ['ID', 'Barcode', 'Nama Barang', 'Kategori', 'Harga Satuan', 'Stok', 'Min Stok', 'Total Valuasi'],
+                rows: items.map(i => [i.id, i.barcode, i.name, i.category, i.price, i.stock, i.minStock, Number(i.stock) * Number(i.price)])
+            }, silent);
         }
 
-        function closeAppsScriptGuideModal() {
-            document.getElementById('appsScriptModal').classList.add('hidden');
-        }
+        async function pullDataFromSheet(silent = false) {
+            const currentUrl = (document.getElementById('cfgSheetWebhookUrl')?.value || appSettings.sheetWebhookUrl || '').trim();
+            if (!currentUrl) {
+                if (!silent) showToast('Masukkan URL Web App Google Apps Script terlebih dahulu.', 'warning');
+                return false;
+            }
+            if (currentUrl !== appSettings.sheetWebhookUrl) {
+                appSettings.sheetWebhookUrl = currentUrl;
+                saveData();
+            }
 
-        function copyAppsScriptCode() {
-            const codeText = document.getElementById('appsScriptCodeBlock').textContent;
-            const textarea = document.createElement('textarea');
-            textarea.value = codeText;
-            document.body.appendChild(textarea);
-            textarea.select();
+            const btnPull = document.getElementById('btnPullFromSheet');
+            if (btnPull && !silent) {
+                btnPull.disabled = true;
+                btnPull.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Menarik Data...';
+            }
+
             try {
-                document.execCommand('copy');
-                showToast('Kode Google Apps Script berhasil disalin!');
-            } catch (err) {
-                showToast('Gagal menyalin kode. Silakan salin manual.', 'warning');
-            }
-            document.body.removeChild(textarea);
-        }
-
-        function backupDataJSON() {
-            const data = {
-                app: 'GudangKu',
-                exportedAt: new Date().toISOString(),
-                items,
-                transactions,
-                categories,
-                stockLedger,
-                appSettings
-            };
-            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Backup_GudangKu_${new Date().toISOString().slice(0, 10)}.json`;
-            a.click();
-            URL.revokeObjectURL(url);
-            showToast('Backup JSON berhasil diunduh!');
-        }
-
-        function handleRestoreJSON(event) {
-            const file = event.target.files?.[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                try {
-                    const parsed = JSON.parse(e.target.result);
-                    if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.transactions)) {
-                        showToast('Format file backup JSON tidak valid.', 'error');
-                        return;
-                    }
-                    openConfirmDialog(
-                        'Pulihkan Data dari Backup?',
-                        `File "${file.name}" berisi ${parsed.items.length} jenis barang dan ${parsed.transactions.length} riwayat transaksi. Data saat ini akan diganti dengan isi file backup ini.`,
-                        () => {
-                            items = parsed.items;
-                            transactions = parsed.transactions;
-                            if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
-                                categories = parsed.categories;
-                            }
-                            if (parsed.appSettings && typeof parsed.appSettings === 'object') {
-                                appSettings = { ...defaultSettings, ...parsed.appSettings };
-                            }
-                            stockLedger = Array.isArray(parsed.stockLedger) && parsed.stockLedger.length > 0
-                                ? parsed.stockLedger
-                                : buildDefaultLedgerFromCurrentState();
-                            selectedStockCardItemId = items.length > 0 ? items[0].id : '';
-                            saveData();
-                            refreshAllUI();
-                            showToast('Data berhasil dipulihkan dari file backup!');
-                        }
-                    );
-                } catch (err) {
-                    showToast('Gagal membaca file JSON. Pastikan file tidak rusak.', 'error');
-                } finally {
-                    event.target.value = '';
-                }
-            };
-            reader.readAsText(file);
-        }
-
-        function openResetConfirmModal() {
-            const input = document.getElementById('resetConfirmKeywordInput');
-            input.value = '';
-            validateResetKeyword();
-            document.getElementById('resetConfirmModal').classList.remove('hidden');
-            input.focus();
-        }
-
-        function closeResetConfirmModal() {
-            document.getElementById('resetConfirmModal').classList.add('hidden');
-        }
-
-        function validateResetKeyword() {
-            const val = document.getElementById('resetConfirmKeywordInput').value.trim().toUpperCase();
-            const btn = document.getElementById('btnExecuteReset');
-            if (val === 'RESET') {
-                btn.disabled = false;
-                btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white transition cursor-pointer';
-            } else {
-                btn.disabled = true;
-                btn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white opacity-40 cursor-not-allowed transition';
-            }
-        }
-
-        function executeResetSampleData() {
-            const val = document.getElementById('resetConfirmKeywordInput').value.trim().toUpperCase();
-            if (val !== 'RESET') return;
-
-            categories = [...defaultCategories];
-            items = [...sampleItems];
-            transactions = [...sampleTransactions];
-            appSettings = { ...defaultSettings };
-            stockLedger = buildDefaultLedgerFromCurrentState();
-            selectedStockCardItemId = items.length > 0 ? items[0].id : '';
-            saveData();
-            refreshAllUI();
-            closeResetConfirmModal();
-            showToast('Seluruh data berhasil direset ke data sampel awal.');
-        }
-
-        function openConfirmDialog(title, message, onAccept) {
-            pendingConfirmCallback = onAccept;
-            document.getElementById('confirmDialogTitle').textContent = title;
-            document.getElementById('confirmDialogMessage').textContent = message;
-            const acceptBtn = document.getElementById('btnConfirmAccept');
-            acceptBtn.onclick = () => {
-                const fn = pendingConfirmCallback;
-                closeConfirmDialog();
-                if (typeof fn === 'function') fn();
-            };
-            document.getElementById('confirmDialogModal').classList.remove('hidden');
-        }
-
-        function closeConfirmDialog() {
-            pendingConfirmCallback = null;
-            document.getElementById('confirmDialogModal').classList.add('hidden');
-        }
-
-        // --- 10. BARCODE SCANNER (CAMERA + MANUAL + SIMULATION) ---
-        function openScannerModal(mode = 'quick') {
-            currentScannerMode = mode;
-            document.getElementById('scannerModal').classList.remove('hidden');
-            document.getElementById('quickScanResult').classList.add('hidden');
-            document.getElementById('manualScanInput').value = '';
-
-            const subtitles = {
-                quick: 'Scan untuk cek stok atau catat transaksi cepat',
-                transaction: 'Scan barcode barang untuk diisi ke form transaksi',
-                itemForm: 'Scan barcode produk baru untuk didaftarkan',
-                stockCard: 'Scan barcode untuk membuka Kartu Stok barang'
-            };
-            document.getElementById('scannerSubtitle').textContent = subtitles[mode] || subtitles.quick;
-
-            startCameraScanner();
-        }
-
-        function closeScannerModal() {
-            document.getElementById('scannerModal').classList.add('hidden');
-            stopCameraScanner();
-        }
-
-        function startCameraScanner() {
-            const readerEl = document.getElementById('reader');
-            if (!window.Html5Qrcode) {
-                readerEl.innerHTML = '<div class="p-4 text-center">Library kamera tidak tersedia. Gunakan input manual atau simulasi scan.</div>';
-                return;
-            }
-
-            stopCameraScanner().then(() => {
-                html5QrcodeScanner = new Html5Qrcode('reader');
-                const config = { fps: 10, qrbox: { width: 220, height: 140 } };
-
-                html5QrcodeScanner.start(
-                    { facingMode: 'environment' },
-                    config,
-                    (decodedText) => {
-                        processScannedCode(decodedText);
-                    },
-                    () => {}
-                ).catch(() => {
-                    readerEl.innerHTML = `
-                        <div class="p-4 text-center space-y-1">
-                            <p class="font-semibold text-slate-300">Kamera tidak aktif / belum diizinkan</p>
-                            <p class="text-[11px] text-slate-400">Anda tetap bisa mengetik kode barcode di bawah atau klik Simulasi Scan Acak.</p>
-                        </div>`;
+                const sep = currentUrl.includes('?') ? '&' : '?';
+                const res = await fetch(`${currentUrl}${sep}action=pull&t=${Date.now()}`, {
+                    method: 'GET',
+                    redirect: 'follow'
                 });
-            });
-        }
+                if (!res.ok) throw new Error('HTTP ' + res.status);
 
-        function stopCameraScanner() {
-            if (html5QrcodeScanner) {
-                const instance = html5QrcodeScanner;
-                html5QrcodeScanner = null;
-                return instance.stop().then(() => instance.clear()).catch(() => {});
-            }
-            return Promise.resolve();
-        }
-
-        function simulateBarcodeScan() {
-            if (items.length === 0) return;
-            const randomItem = items[Math.floor(Math.random() * items.length)];
-            processScannedCode(randomItem.barcode);
-        }
-
-        function processScannedCode(code) {
-            const cleanCode = (code || '').trim();
-            if (!cleanCode) return;
-
-            if (currentScannerMode === 'itemForm') {
-                closeScannerModal();
-                document.getElementById('itemBarcode').value = cleanCode;
-                showToast(`Barcode "${cleanCode}" disematkan ke form barang.`);
-                return;
-            }
-
-            if (currentScannerMode === 'transaction') {
-                closeScannerModal();
-                lookupBarcodeForTx(cleanCode);
-                return;
-            }
-
-            if (currentScannerMode === 'stockCard') {
-                const matched = items.find(i => i.barcode.toLowerCase() === cleanCode.toLowerCase());
-                closeScannerModal();
-                if (matched) {
-                    openStockCardForItem(matched.id);
-                    showToast(`Kartu stok dibuka: ${matched.name}`, 'info');
-                } else {
-                    showToast(`Barcode "${cleanCode}" tidak ditemukan di master data.`, 'warning');
+                const data = await res.json();
+                if (data.status !== 'ok') {
+                    throw new Error(data.message || 'Respon Apps Script tidak valid');
                 }
-                return;
-            }
 
-            const matched = items.find(i => i.barcode.toLowerCase() === cleanCode.toLowerCase());
-            const resultBox = document.getElementById('quickScanResult');
-            resultBox.classList.remove('hidden');
-
-            if (matched) {
-                resultBox.innerHTML = `
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="text-[11px] font-mono bg-white px-2 py-0.5 rounded border border-slate-200">${escapeHTML(matched.barcode)}</span>
-                            <h4 class="font-bold text-slate-900 text-sm mt-1">${escapeHTML(matched.name)}</h4>
-                            <p class="text-xs text-slate-500">Stok: <strong>${matched.stock}</strong> &bull; Harga: <strong>${formatRupiah(matched.price)}</strong></p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2 pt-1">
-                        <button type="button" onclick="goToTxFromScan('${matched.id}', 'IN')" class="flex-1 py-2 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold transition">
-                            + Barang Masuk
-                        </button>
-                        <button type="button" onclick="goToTxFromScan('${matched.id}', 'OUT')" class="flex-1 py-2 px-3 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-semibold transition">
-                            - Barang Keluar
-                        </button>
-                        <button type="button" onclick="closeScannerModal(); openStockCardForItem('${matched.id}');" class="py-2 px-3 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-semibold transition">
-                            Kartu Stok
-                        </button>
-                    </div>
-                `;
-            } else {
-                resultBox.innerHTML = `
-                    <p class="text-xs text-slate-700">Barcode <span class="font-mono font-bold">${escapeHTML(cleanCode)}</span> belum terdaftar.</p>
-                    <button type="button" onclick="closeScannerModal(); openItemModal(null, '${escapeJsArg(cleanCode)}');" class="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition">
-                        + Daftarkan Sebagai Barang Baru
-                    </button>
-                `;
-            }
-        }
-
-        function goToTxFromScan(itemId, type) {
-            closeScannerModal();
-            switchTab('transaksi');
-            setTransactionType(type);
-            document.getElementById('txItemSelect').value = itemId;
-            onSelectTxItem(itemId);
-            document.getElementById('txQty').focus();
-        }
-
-        // --- 11. PRINT BARCODE LABEL ---
-        function openBarcodePrintModal(itemId) {
-            const item = items.find(i => i.id === itemId);
-            if (!item) return;
-
-            document.getElementById('printItemName').textContent = item.name;
-            document.getElementById('printItemPrice').textContent = `${item.category} • ${formatRupiah(item.price)}`;
-            document.getElementById('barcodePrintModal').classList.remove('hidden');
-
-            if (window.JsBarcode) {
-                try {
-                    JsBarcode('#barcodeSvg', item.barcode, {
-                        format: 'CODE128',
-                        lineColor: '#0f172a',
-                        width: 2,
-                        height: 55,
-                        displayValue: true,
-                        fontSize: 13
+                if (Array.isArray(data.items) && data.items.length > 0) {
+                    items = data.items;
+                    items.forEach(item => {
+                        if (item.category && !categories.some(c => c.toLowerCase() === item.category.toLowerCase())) {
+                            categories.push(item.category);
+                        }
                     });
-                } catch (err) {
-                    document.getElementById('barcodeSvg').innerHTML = `<text x="10" y="30" font-size="14">${escapeHTML(item.barcode)}</text>`;
+                }
+
+                if (Array.isArray(data.transactions)) {
+                    transactions = data.transactions.map(tx => {
+                        const matched = items.find(i => i.id === tx.itemId || i.barcode === tx.barcode);
+                        return {
+                            ...tx,
+                            itemId: matched ? matched.id : (tx.itemId || tx.barcode)
+                        };
+                    });
+                }
+
+                stockLedger = buildDefaultLedgerFromCurrentState();
+                if (!items.some(i => i.id === selectedStockCardItemId)) {
+                    selectedStockCardItemId = items.length > 0 ? items[0].id : '';
+                }
+
+                appSettings.sheetLastSync = new Date().toISOString();
+                saveData();
+                refreshAllUI();
+
+                if (!silent) {
+                    showToast(`Berhasil menarik ${items.length} barang & ${transactions.length} transaksi dari Google Sheets!`);
+                }
+                return true;
+            } catch (err) {
+                if (!silent) {
+                    showToast('Gagal menarik data. Pastikan kode Apps Script terbaru (doGet & doPost) sudah di-deploy ulang.', 'error');
+                }
+                return false;
+            } finally {
+                if (btnPull && !silent) {
+                    btnPull.disabled = false;
+                    btnPull.innerHTML = '<i class="fa-solid fa-cloud-arrow-down"></i> Tarik Data dari Sheet';
                 }
             }
         }
