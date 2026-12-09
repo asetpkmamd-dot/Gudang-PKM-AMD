@@ -94,8 +94,8 @@
                     <i class="fa-solid fa-boxes-stacked text-lg"></i>
                 </div>
                 <div>
-                    <h1 class="font-bold text-slate-900 text-base leading-tight">GudangKu</h1>
-                    <p class="text-[11px] text-slate-500">Inventaris Kantor</p>
+                    <h1 id="mobileAppTitle" class="font-bold text-slate-900 text-base leading-tight">GudangKu</h1>
+                    <p id="mobileAppSubtitle" class="text-[11px] text-slate-500">Inventaris Kantor</p>
                 </div>
             </div>
             <button onclick="openScannerModal('quick')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-1.5 shadow-sm transition">
@@ -106,12 +106,12 @@
         <!-- Sidebar Navigation (Desktop) & Bottom Nav (Mobile) -->
         <aside class="hidden lg:flex lg:w-64 lg:flex-col lg:fixed lg:inset-y-0 bg-white border-r border-slate-200 z-20">
             <div class="p-6 flex items-center gap-3 border-b border-slate-100">
-                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0">
                     <i class="fa-solid fa-boxes-stacked text-xl"></i>
                 </div>
-                <div>
-                    <h1 class="font-bold text-slate-900 text-lg tracking-tight">GudangKu</h1>
-                    <p class="text-xs text-slate-500 font-medium">Sistem Inventaris Kantor</p>
+                <div class="min-w-0">
+                    <h1 id="desktopAppTitle" class="font-bold text-slate-900 text-lg tracking-tight truncate">GudangKu</h1>
+                    <p id="desktopAppSubtitle" class="text-xs text-slate-500 font-medium truncate">Sistem Inventaris Kantor</p>
                 </div>
             </div>
 
@@ -141,14 +141,11 @@
                 </button>
             </nav>
 
-            <!-- Data Management Footer in Sidebar -->
-            <div class="p-4 border-t border-slate-100 space-y-2">
-                <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2">Pengaturan Data</p>
-                <button onclick="exportBackupJSON()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 transition">
-                    <i class="fa-solid fa-download text-slate-400 w-4"></i> Backup Data (JSON)
-                </button>
-                <button onclick="confirmResetSampleData()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50 transition">
-                    <i class="fa-solid fa-rotate text-rose-400 w-4"></i> Reset Data Sampel
+            <!-- Menu Pengaturan di Bagian Bawah Sidebar -->
+            <div class="p-3 border-t border-slate-100">
+                <button onclick="switchTab('pengaturan')" id="nav-pengaturan" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition">
+                    <i class="fa-solid fa-gear w-5 text-center"></i>
+                    <span>Pengaturan</span>
                 </button>
             </div>
         </aside>
@@ -156,20 +153,24 @@
         <!-- Mobile Bottom Navigation -->
         <nav class="lg:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 flex justify-around py-2 px-1">
             <button onclick="switchTab('dashboard')" id="mnav-dashboard" class="mnav-btn flex flex-col items-center justify-center w-full py-1 text-blue-600">
-                <i class="fa-solid fa-chart-pie text-lg mb-0.5"></i>
+                <i class="fa-solid fa-chart-pie text-base mb-0.5"></i>
                 <span class="text-[10px] font-medium">Ringkasan</span>
             </button>
             <button onclick="switchTab('transaksi')" id="mnav-transaksi" class="mnav-btn flex flex-col items-center justify-center w-full py-1 text-slate-500">
-                <i class="fa-solid fa-right-left text-lg mb-0.5"></i>
+                <i class="fa-solid fa-right-left text-base mb-0.5"></i>
                 <span class="text-[10px] font-medium">Transaksi</span>
             </button>
             <button onclick="switchTab('master')" id="mnav-master" class="mnav-btn flex flex-col items-center justify-center w-full py-1 text-slate-500">
-                <i class="fa-solid fa-box-open text-lg mb-0.5"></i>
-                <span class="text-[10px] font-medium">Data Barang</span>
+                <i class="fa-solid fa-box-open text-base mb-0.5"></i>
+                <span class="text-[10px] font-medium">Barang</span>
             </button>
             <button onclick="switchTab('riwayat')" id="mnav-riwayat" class="mnav-btn flex flex-col items-center justify-center w-full py-1 text-slate-500">
-                <i class="fa-solid fa-clock-rotate-left text-lg mb-0.5"></i>
+                <i class="fa-solid fa-clock-rotate-left text-base mb-0.5"></i>
                 <span class="text-[10px] font-medium">Riwayat</span>
+            </button>
+            <button onclick="switchTab('pengaturan')" id="mnav-pengaturan" class="mnav-btn flex flex-col items-center justify-center w-full py-1 text-slate-500">
+                <i class="fa-solid fa-gear text-base mb-0.5"></i>
+                <span class="text-[10px] font-medium">Pengaturan</span>
             </button>
         </nav>
 
@@ -266,19 +267,6 @@
                             <div id="dashboardRecentTxList" class="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-80">
                                 <!-- Populated via JS -->
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Mobile Data Backup / Reset Tools -->
-                    <div class="lg:hidden bg-white p-4 rounded-2xl border border-slate-200/80 flex flex-wrap gap-2 justify-between items-center">
-                        <span class="text-xs font-medium text-slate-500">Manajemen Data Lokal:</span>
-                        <div class="flex gap-2">
-                            <button onclick="exportBackupJSON()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium">
-                                <i class="fa-solid fa-download mr-1"></i> Backup JSON
-                            </button>
-                            <button onclick="confirmResetSampleData()" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-xs font-medium">
-                                <i class="fa-solid fa-rotate mr-1"></i> Reset Sampel
-                            </button>
                         </div>
                     </div>
                 </section>
@@ -432,6 +420,9 @@
                             <p class="text-sm text-slate-500">Kelola daftar inventaris kantor, harga satuan, batas stok minimum, dan label barcode.</p>
                         </div>
                         <div class="flex flex-wrap gap-2">
+                            <button onclick="openCategoryModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition">
+                                <i class="fa-solid fa-layer-group"></i> Kelola Kategori
+                            </button>
                             <button onclick="exportInventoryCSV()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 px-4 py-2.5 rounded-xl text-sm font-medium flex items-center gap-2 transition">
                                 <i class="fa-solid fa-file-csv text-emerald-600"></i> Export CSV
                             </button>
@@ -451,11 +442,6 @@
                         </div>
                         <select id="masterCategoryFilter" onchange="renderMasterTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none sm:w-48">
                             <option value="ALL">Semua Kategori</option>
-                            <option value="ATK">ATK (Alat Tulis)</option>
-                            <option value="Elektronik">Elektronik & IT</option>
-                            <option value="Pantry">Pantry & Konsumsi</option>
-                            <option value="Kebersihan">Kebersihan</option>
-                            <option value="Lainnya">Lainnya</option>
                         </select>
                         <select id="masterStockFilter" onchange="renderMasterTable()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none sm:w-44">
                             <option value="ALL">Semua Status Stok</option>
@@ -533,6 +519,123 @@
                                     <!-- Populated via JS -->
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ==================== TAB 5: PENGATURAN (SETTINGS) ==================== -->
+                <section id="tab-pengaturan" class="tab-content hidden space-y-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-slate-900">Pengaturan Sistem</h2>
+                        <p class="text-sm text-slate-500">Sesuaikan identitas gudang, kategori barang, serta pencadangan dan pemulihan data lokal.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Pengaturan Umum Gudang -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-5">
+                            <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                                <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                                    <i class="fa-solid fa-building"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-slate-900 text-base">Identitas & Standar Stok</h3>
+                                    <p class="text-xs text-slate-500">Tampilkan nama kantor/gudang Anda dan batas stok bawaan</p>
+                                </div>
+                            </div>
+
+                            <form id="settingsGeneralForm" onsubmit="handleSaveGeneralSettings(event)" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Nama Aplikasi / Gudang</label>
+                                    <input type="text" id="settingWarehouseName" required placeholder="Contoh: GudangKu - PT Maju Bersama" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Subjudul / Lokasi Unit</label>
+                                    <input type="text" id="settingWarehouseSubtitle" placeholder="Contoh: Gudang Pusat Lt. 2" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-slate-700 mb-1">Batas Default Stok Minimum (Barang Baru)</label>
+                                    <input type="number" id="settingDefaultMinStock" min="0" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+                                    <p class="text-[11px] text-slate-400 mt-1">Nilai bawaan kolom "Batas Minimum Stok" saat menambah barang baru.</p>
+                                </div>
+                                <div class="pt-2">
+                                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-semibold shadow-sm transition flex items-center gap-2">
+                                        <i class="fa-solid fa-floppy-disk"></i> Simpan Pengaturan
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Pintasan Kelola Kategori & Ringkasan Penyimpanan -->
+                        <div class="space-y-6">
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                            <i class="fa-solid fa-layer-group"></i>
+                                        </div>
+                                        <div>
+                                            <h3 class="font-bold text-slate-900 text-base">Kategori Barang</h3>
+                                            <p class="text-xs text-slate-500"><span id="settingsCategoryCount" class="font-semibold text-indigo-600">0</span> kategori aktif terdaftar</p>
+                                        </div>
+                                    </div>
+                                    <button onclick="openCategoryModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-sm transition">
+                                        Kelola Kategori
+                                    </button>
+                                </div>
+                                <div id="settingsCategoryPills" class="flex flex-wrap gap-1.5 pt-1">
+                                    <!-- Populated via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Pencadangan & Pemulihan Data (Backup & Restore) -->
+                            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+                                <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
+                                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                        <i class="fa-solid fa-database"></i>
+                                    </div>
+                                    <div>
+                                        <h3 class="font-bold text-slate-900 text-base">Pencadangan & Pemulihan Data</h3>
+                                        <p class="text-xs text-slate-500">Simpan cadangan file JSON atau pulihkan data dari perangkat lain</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <button onclick="exportBackupJSON()" class="p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50 text-left transition group">
+                                        <div class="flex items-center gap-2.5 text-emerald-700 font-semibold text-sm mb-1">
+                                            <i class="fa-solid fa-download"></i>
+                                            <span>Backup Data (JSON)</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500">Unduh seluruh data barang, kategori & transaksi ke file.</p>
+                                    </button>
+
+                                    <label class="p-3.5 rounded-xl border border-slate-200 hover:border-blue-300 hover:bg-blue-50/50 text-left transition cursor-pointer block">
+                                        <div class="flex items-center gap-2.5 text-blue-700 font-semibold text-sm mb-1">
+                                            <i class="fa-solid fa-upload"></i>
+                                            <span>Pulihkan / Restore JSON</span>
+                                        </div>
+                                        <p class="text-xs text-slate-500">Unggah file backup JSON untuk menimpa data saat ini.</p>
+                                        <input type="file" id="restoreJsonInput" accept=".json,application/json" onchange="handleRestoreJSONFile(event)" class="hidden">
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Zona Berbahaya (Danger Zone) -->
+                    <div class="bg-rose-50/60 rounded-2xl border border-rose-200 p-5 sm:p-6">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="space-y-1">
+                                <div class="flex items-center gap-2 text-rose-700 font-bold text-base">
+                                    <i class="fa-solid fa-shield-halved"></i>
+                                    <h3>Zona Berbahaya &mdash; Reset Data Lokal</h3>
+                                </div>
+                                <p class="text-xs sm:text-sm text-rose-700/80 max-w-2xl">
+                                    Tindakan ini akan menghapus seluruh data barang, kategori kustom, dan riwayat transaksi yang tersimpan di browser ini, lalu mengembalikannya ke data sampel awal. Pastikan Anda sudah melakukan <strong>Backup Data (JSON)</strong> terlebih dahulu.
+                                </p>
+                            </div>
+                            <button onclick="openResetConfirmModal()" class="px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-sm font-semibold shadow-sm transition shrink-0 flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Reset Data ke Awal
+                            </button>
                         </div>
                     </div>
                 </section>
@@ -642,13 +745,14 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Kategori <span class="text-rose-500">*</span></label>
-                        <select id="itemCategory" required class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                            <option value="ATK">ATK (Alat Tulis)</option>
-                            <option value="Elektronik">Elektronik & IT</option>
-                            <option value="Pantry">Pantry & Konsumsi</option>
-                            <option value="Kebersihan">Kebersihan</option>
-                            <option value="Lainnya">Lainnya</option>
-                        </select>
+                        <div class="flex gap-1.5">
+                            <select id="itemCategory" required class="flex-1 px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 outline-none bg-white">
+                                <!-- Populated dynamically via JS -->
+                            </select>
+                            <button type="button" onclick="openQuickAddCategoryFromItem()" class="px-3 py-2 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-sm font-bold transition shrink-0" title="Tambah Kategori Baru">
+                                <i class="fa-solid fa-plus"></i>
+                            </button>
+                        </div>
                     </div>
                     <div>
                         <label class="block text-sm font-medium text-slate-700 mb-1">Harga Satuan (Rp) <span class="text-rose-500">*</span></label>
@@ -718,11 +822,99 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL 6: KONFIRMASI GANDA RESET DATA ==================== -->
+    <div id="resetDoubleConfirmModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-rose-200 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-11 h-11 rounded-xl bg-rose-100 flex items-center justify-center text-xl shrink-0">
+                    <i class="fa-solid fa-radiation"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-lg">Konfirmasi Reset Permanen</h3>
+                    <p class="text-xs text-slate-500">Data yang dihapus tidak dapat dikembalikan tanpa file backup.</p>
+                </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
+                Seluruh daftar barang, kategori kustom, dan catatan transaksi keluar/masuk akan dihapus dan diganti ulang dengan data bawaan.
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Ketik kata <span class="font-mono font-bold text-rose-600 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200">RESET</span> di bawah untuk mengonfirmasi:
+                </label>
+                <input type="text" id="resetConfirmKeywordInput" oninput="validateResetKeyword()" placeholder="Ketik RESET" autocomplete="off"
+                    class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono uppercase focus:ring-2 focus:ring-rose-500 focus:border-rose-500 outline-none">
+            </div>
+
+            <div class="flex gap-2 pt-2">
+                <button type="button" onclick="closeResetConfirmModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition">
+                    Batal
+                </button>
+                <button type="button" id="executeResetBtn" disabled onclick="executeResetSampleData()"
+                    class="flex-1 py-2.5 bg-rose-600 disabled:bg-rose-300 disabled:cursor-not-allowed hover:bg-rose-700 text-white rounded-xl text-sm font-semibold transition">
+                    Hapus & Reset Data
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL 5: KELOLA KATEGORI ==================== -->
+    <div id="categoryModal" class="fixed inset-0 z-50 hidden bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-slate-200 flex flex-col max-h-[90vh]">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-slate-900 text-base">Kelola Kategori Barang</h3>
+                        <p class="text-xs text-slate-500">Tambah, ubah nama, atau hapus kategori</p>
+                    </div>
+                </div>
+                <button onclick="closeCategoryModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Form Tambah Kategori -->
+            <form onsubmit="handleAddCategory(event)" class="p-4 bg-slate-50 border-b border-slate-200 shrink-0">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Tambah Kategori Baru</label>
+                <div class="flex gap-2">
+                    <input type="text" id="newCategoryInput" required placeholder="Contoh: Perlengkapan Kantor, Furnitur..." class="flex-1 px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm transition shrink-0 flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Tambah
+                    </button>
+                </div>
+            </form>
+
+            <!-- Daftar Kategori -->
+            <div id="categoryListContainer" class="p-4 divide-y divide-slate-100 overflow-y-auto flex-1">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <div class="p-4 bg-slate-50 border-t border-slate-100 shrink-0 flex justify-end">
+                <button onclick="closeCategoryModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-sm font-semibold transition">
+                    Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== JAVASCRIPT LOGIC ==================== -->
     <script>
         // --- 1. STATE & INITIAL SAMPLE DATA ---
         const STORAGE_KEY_ITEMS = 'gudangku_items_v1';
         const STORAGE_KEY_TX = 'gudangku_transactions_v1';
+        const STORAGE_KEY_CATEGORIES = 'gudangku_categories_v1';
+        const STORAGE_KEY_SETTINGS = 'gudangku_settings_v1';
+
+        const defaultCategories = ['ATK', 'Elektronik', 'Pantry', 'Kebersihan', 'Perlengkapan Kantor', 'Lainnya'];
+        const defaultSettings = {
+            warehouseName: 'GudangKu',
+            warehouseSubtitle: 'Sistem Inventaris Kantor',
+            defaultMinStock: 5
+        };
 
         const sampleItems = [
             { id: 'itm-1', barcode: '899100100101', name: 'Kertas HVS A4 80gr (1 Rim)', category: 'ATK', price: 54000, stock: 24, minStock: 10 },
@@ -741,9 +933,13 @@
 
         let items = [];
         let transactions = [];
+        let categories = [];
+        let appSettings = { ...defaultSettings };
         let currentHistoryFilter = 'ALL';
         let html5QrcodeScanner = null;
         let currentScannerMode = 'quick'; // 'quick' | 'transaction' | 'itemForm'
+        let returnToItemModalAfterCategory = false;
+        let editingCategoryName = null;
 
         // --- 2. INITIALIZATION ---
         window.addEventListener('DOMContentLoaded', () => {
@@ -754,32 +950,72 @@
         function loadData() {
             const savedItems = localStorage.getItem(STORAGE_KEY_ITEMS);
             const savedTx = localStorage.getItem(STORAGE_KEY_TX);
+            const savedCats = localStorage.getItem(STORAGE_KEY_CATEGORIES);
+            const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
 
             if (savedItems) {
                 items = JSON.parse(savedItems);
             } else {
                 items = [...sampleItems];
-                saveData();
             }
 
             if (savedTx) {
                 transactions = JSON.parse(savedTx);
             } else {
                 transactions = [...sampleTransactions];
-                saveData();
             }
+
+            if (savedCats) {
+                categories = JSON.parse(savedCats);
+            } else {
+                categories = [...defaultCategories];
+            }
+
+            if (savedSettings) {
+                appSettings = { ...defaultSettings, ...JSON.parse(savedSettings) };
+            } else {
+                appSettings = { ...defaultSettings };
+            }
+
+            // Pastikan kategori yang sudah menempel pada item lama tetap masuk ke daftar kategori
+            items.forEach(item => {
+                if (item.category && !categories.some(c => c.toLowerCase() === item.category.toLowerCase())) {
+                    categories.push(item.category);
+                }
+            });
+
+            saveData();
         }
 
         function saveData() {
             localStorage.setItem(STORAGE_KEY_ITEMS, JSON.stringify(items));
             localStorage.setItem(STORAGE_KEY_TX, JSON.stringify(transactions));
+            localStorage.setItem(STORAGE_KEY_CATEGORIES, JSON.stringify(categories));
+            localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(appSettings));
         }
 
         function refreshAllUI() {
+            applyBrandingSettings();
+            renderCategoryDropdowns();
             renderDashboard();
             populateTransactionSelect();
             renderMasterTable();
             renderHistoryTable();
+            renderSettingsPage();
+            if (!document.getElementById('categoryModal').classList.contains('hidden')) {
+                renderCategoryList();
+            }
+        }
+
+        function applyBrandingSettings() {
+            const title = appSettings.warehouseName || defaultSettings.warehouseName;
+            const subtitle = appSettings.warehouseSubtitle || defaultSettings.warehouseSubtitle;
+
+            document.getElementById('desktopAppTitle').textContent = title;
+            document.getElementById('desktopAppSubtitle').textContent = subtitle;
+            document.getElementById('mobileAppTitle').textContent = title;
+            document.getElementById('mobileAppSubtitle').textContent = subtitle;
+            document.title = `${title} - ${subtitle}`;
         }
 
         // --- 3. FORMATTING HELPERS ---
@@ -1135,6 +1371,7 @@
             const modal = document.getElementById('itemModal');
             const title = document.getElementById('itemModalTitle');
             document.getElementById('itemForm').reset();
+            renderCategoryDropdowns();
 
             if (itemId) {
                 const item = items.find(i => i.id === itemId);
@@ -1151,8 +1388,11 @@
                 title.textContent = 'Tambah Barang Baru';
                 document.getElementById('itemId').value = '';
                 document.getElementById('itemBarcode').value = prefillBarcode || '';
+                if (categories.length > 0) {
+                    document.getElementById('itemCategory').value = categories[0];
+                }
                 document.getElementById('itemStock').value = 0;
-                document.getElementById('itemMinStock').value = 5;
+                document.getElementById('itemMinStock').value = Number(appSettings.defaultMinStock ?? 5);
             }
             modal.classList.remove('hidden');
         }
@@ -1494,7 +1734,13 @@
         }
 
         function exportBackupJSON() {
-            const backup = { exportedAt: new Date().toISOString(), items, transactions };
+            const backup = {
+                exportedAt: new Date().toISOString(),
+                appSettings,
+                categories,
+                items,
+                transactions
+            };
             const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
             const link = document.createElement('a');
             link.href = URL.createObjectURL(blob);
@@ -1503,21 +1749,315 @@
             showToast('File backup JSON berhasil diunduh!');
         }
 
-        function confirmResetSampleData() {
+        function handleRestoreJSONFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed.items) || !Array.isArray(parsed.transactions)) {
+                        showToast('Format file backup JSON tidak valid!', 'error');
+                        event.target.value = '';
+                        return;
+                    }
+
+                    openConfirmDialog(
+                        'Pulihkan Data dari Backup?',
+                        `File "${file.name}" berisi ${parsed.items.length} jenis barang dan ${parsed.transactions.length} riwayat transaksi. Data saat ini akan diganti dengan isi file backup ini.`,
+                        () => {
+                            items = parsed.items;
+                            transactions = parsed.transactions;
+                            if (Array.isArray(parsed.categories) && parsed.categories.length > 0) {
+                                categories = parsed.categories;
+                            }
+                            if (parsed.appSettings && typeof parsed.appSettings === 'object') {
+                                appSettings = { ...defaultSettings, ...parsed.appSettings };
+                            }
+                            saveData();
+                            refreshAllUI();
+                            showToast('Data berhasil dipulihkan dari file backup!');
+                        }
+                    );
+                } catch (err) {
+                    showToast('Gagal membaca file JSON. Pastikan file tidak rusak.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // --- PENGATURAN (SETTINGS) & DOUBLE CONFIRM RESET ---
+        function renderSettingsPage() {
+            const nameInput = document.getElementById('settingWarehouseName');
+            const subInput = document.getElementById('settingWarehouseSubtitle');
+            const minStockInput = document.getElementById('settingDefaultMinStock');
+
+            if (nameInput) nameInput.value = appSettings.warehouseName || '';
+            if (subInput) subInput.value = appSettings.warehouseSubtitle || '';
+            if (minStockInput) minStockInput.value = appSettings.defaultMinStock ?? 5;
+
+            const countEl = document.getElementById('settingsCategoryCount');
+            const pillsEl = document.getElementById('settingsCategoryPills');
+            if (countEl) countEl.textContent = categories.length;
+            if (pillsEl) {
+                pillsEl.innerHTML = categories.map(cat =>
+                    `<span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200">${cat}</span>`
+                ).join('');
+            }
+        }
+
+        function handleSaveGeneralSettings(e) {
+            e.preventDefault();
+            const warehouseName = document.getElementById('settingWarehouseName').value.trim();
+            const warehouseSubtitle = document.getElementById('settingWarehouseSubtitle').value.trim();
+            const defaultMinStock = Math.max(0, Number(document.getElementById('settingDefaultMinStock').value) || 0);
+
+            if (!warehouseName) {
+                showToast('Nama aplikasi/gudang tidak boleh kosong.', 'error');
+                return;
+            }
+
+            appSettings = {
+                warehouseName,
+                warehouseSubtitle: warehouseSubtitle || 'Sistem Inventaris Kantor',
+                defaultMinStock
+            };
+            saveData();
+            refreshAllUI();
+            showToast('Pengaturan gudang berhasil disimpan!');
+        }
+
+        function openResetConfirmModal() {
+            const input = document.getElementById('resetConfirmKeywordInput');
+            const btn = document.getElementById('executeResetBtn');
+            input.value = '';
+            btn.disabled = true;
+            document.getElementById('resetDoubleConfirmModal').classList.remove('hidden');
+            setTimeout(() => input.focus(), 100);
+        }
+
+        function closeResetConfirmModal() {
+            document.getElementById('resetDoubleConfirmModal').classList.add('hidden');
+            document.getElementById('resetConfirmKeywordInput').value = '';
+        }
+
+        function validateResetKeyword() {
+            const val = document.getElementById('resetConfirmKeywordInput').value.trim().toUpperCase();
+            document.getElementById('executeResetBtn').disabled = (val !== 'RESET');
+        }
+
+        function executeResetSampleData() {
+            const val = document.getElementById('resetConfirmKeywordInput').value.trim().toUpperCase();
+            if (val !== 'RESET') return;
+
+            categories = [...defaultCategories];
+            items = [...sampleItems];
+            transactions = [...sampleTransactions];
+            appSettings = { ...defaultSettings };
+            saveData();
+            refreshAllUI();
+            closeResetConfirmModal();
+            showToast('Seluruh data berhasil direset ke data sampel awal.');
+        }
+
+        // --- 12. MANAJEMEN KATEGORI ---
+        function renderCategoryDropdowns() {
+            // Update Filter Kategori di Master Data
+            const filterSelect = document.getElementById('masterCategoryFilter');
+            if (filterSelect) {
+                const currentFilter = filterSelect.value || 'ALL';
+                filterSelect.innerHTML = '<option value="ALL">Semua Kategori</option>' +
+                    categories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+                filterSelect.value = categories.includes(currentFilter) ? currentFilter : 'ALL';
+            }
+
+            // Update Pilihan Kategori di Form Tambah/Edit Barang
+            const itemCatSelect = document.getElementById('itemCategory');
+            if (itemCatSelect) {
+                const currentItemCat = itemCatSelect.value;
+                itemCatSelect.innerHTML = categories.map(cat => `<option value="${cat}">${cat}</option>`).join('');
+                if (categories.includes(currentItemCat)) {
+                    itemCatSelect.value = currentItemCat;
+                }
+            }
+        }
+
+        function openCategoryModal(fromItemModal = false) {
+            returnToItemModalAfterCategory = fromItemModal;
+            editingCategoryName = null;
+            document.getElementById('newCategoryInput').value = '';
+            renderCategoryList();
+            document.getElementById('categoryModal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('newCategoryInput').focus(), 100);
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('categoryModal').classList.add('hidden');
+            editingCategoryName = null;
+            if (returnToItemModalAfterCategory) {
+                returnToItemModalAfterCategory = false;
+                document.getElementById('itemModal').classList.remove('hidden');
+            }
+        }
+
+        function openQuickAddCategoryFromItem() {
+            document.getElementById('itemModal').classList.add('hidden');
+            openCategoryModal(true);
+        }
+
+        function renderCategoryList() {
+            const container = document.getElementById('categoryListContainer');
+            if (categories.length === 0) {
+                container.innerHTML = `<p class="py-8 text-center text-sm text-slate-400">Belum ada kategori terdaftar.</p>`;
+                return;
+            }
+
+            container.innerHTML = categories.map(cat => {
+                const count = items.filter(i => i.category === cat).length;
+                const isEditing = editingCategoryName === cat;
+
+                if (isEditing) {
+                    return `
+                        <div class="py-3 flex items-center gap-2">
+                            <input type="text" id="editCategoryInput" value="${cat}"
+                                onkeydown="if(event.key==='Enter'){event.preventDefault(); saveRenameCategory('${cat.replace(/'/g, "\\'")}');} else if(event.key==='Escape'){cancelRenameCategory();}"
+                                class="flex-1 px-3 py-1.5 bg-white border border-indigo-400 rounded-lg text-sm outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button onclick="saveRenameCategory('${cat.replace(/'/g, "\\'")}')" class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs transition" title="Simpan">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                            <button onclick="cancelRenameCategory()" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs transition" title="Batal">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                return `
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-blue-50 text-blue-700 truncate">${cat}</span>
+                            <span class="text-xs text-slate-400 shrink-0">${count} barang</span>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="startRenameCategory('${cat.replace(/'/g, "\\'")}')" class="p-2 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition" title="Ubah Nama Kategori">
+                                <i class="fa-solid fa-pen text-xs"></i>
+                            </button>
+                            <button onclick="deleteCategory('${cat.replace(/'/g, "\\'")}')" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Hapus Kategori">
+                                <i class="fa-solid fa-trash-can text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (editingCategoryName) {
+                const editInput = document.getElementById('editCategoryInput');
+                if (editInput) {
+                    editInput.focus();
+                    editInput.select();
+                }
+            }
+        }
+
+        function handleAddCategory(e) {
+            e.preventDefault();
+            const input = document.getElementById('newCategoryInput');
+            const newName = input.value.trim();
+            if (!newName) return;
+
+            const exists = categories.some(c => c.toLowerCase() === newName.toLowerCase());
+            if (exists) {
+                showToast(`Kategori "${newName}" sudah ada!`, 'warning');
+                return;
+            }
+
+            categories.push(newName);
+            saveData();
+            refreshAllUI();
+            input.value = '';
+            showToast(`Kategori "${newName}" berhasil ditambahkan!`);
+
+            // Jika dibuka dari form tambah/edit barang, otomatis pilih kategori baru tersebut dan kembali ke form barang
+            if (returnToItemModalAfterCategory) {
+                document.getElementById('itemCategory').value = newName;
+                closeCategoryModal();
+            }
+        }
+
+        function startRenameCategory(catName) {
+            editingCategoryName = catName;
+            renderCategoryList();
+        }
+
+        function cancelRenameCategory() {
+            editingCategoryName = null;
+            renderCategoryList();
+        }
+
+        function saveRenameCategory(oldName) {
+            const input = document.getElementById('editCategoryInput');
+            if (!input) return;
+            const newName = input.value.trim();
+
+            if (!newName) {
+                showToast('Nama kategori tidak boleh kosong!', 'error');
+                return;
+            }
+
+            if (newName.toLowerCase() !== oldName.toLowerCase()) {
+                const exists = categories.some(c => c.toLowerCase() === newName.toLowerCase());
+                if (exists) {
+                    showToast(`Nama kategori "${newName}" sudah digunakan!`, 'warning');
+                    return;
+                }
+            }
+
+            const idx = categories.indexOf(oldName);
+            if (idx !== -1) {
+                categories[idx] = newName;
+            }
+
+            // Perbarui kategori pada seluruh barang yang memakai kategori lama
+            items.forEach(item => {
+                if (item.category === oldName) {
+                    item.category = newName;
+                }
+            });
+
+            editingCategoryName = null;
+            saveData();
+            refreshAllUI();
+            showToast(`Kategori diubah menjadi "${newName}".`);
+        }
+
+        function deleteCategory(catName) {
+            const usedCount = items.filter(i => i.category === catName).length;
+            if (usedCount > 0) {
+                showToast(`Tidak bisa dihapus: masih ada ${usedCount} barang di kategori "${catName}". Ubah kategori barang tersebut terlebih dahulu.`, 'error');
+                return;
+            }
+
+            if (categories.length <= 1) {
+                showToast('Minimal harus tersisa 1 kategori di dalam sistem.', 'warning');
+                return;
+            }
+
             openConfirmDialog(
-                'Reset ke Data Sampel?',
-                'Semua perubahan data barang dan riwayat transaksi saat ini akan diganti dengan data sampel awal.',
+                'Hapus Kategori?',
+                `Anda yakin ingin menghapus kategori "${catName}"?`,
                 () => {
-                    items = [...sampleItems];
-                    transactions = [...sampleTransactions];
+                    categories = categories.filter(c => c !== catName);
                     saveData();
                     refreshAllUI();
-                    showToast('Data berhasil direset ke data sampel awal.');
+                    showToast(`Kategori "${catName}" berhasil dihapus.`);
                 }
             );
         }
 
-        // --- 12. CUSTOM CONFIRMATION MODAL ---
+        // --- 13. CUSTOM CONFIRMATION MODAL ---
         let confirmCallback = null;
         function openConfirmDialog(title, message, onConfirm) {
             document.getElementById('confirmTitle').textContent = title;
